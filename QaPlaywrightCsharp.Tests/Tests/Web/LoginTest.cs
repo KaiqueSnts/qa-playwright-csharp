@@ -17,5 +17,54 @@ public class LoginTest : PageTest
 
         await Expect(Page).ToHaveURLAsync(new Regex(@"/inventory\.html$"));
     }
-}
 
+    [Test]
+    public async Task InvalidPassword_ShouldShowError()
+    {
+        var loginPage = await SubmitLoginAsync("standard_user", "wrong_password");
+
+        await Expect(loginPage.ErrorMessage)
+            .ToContainTextAsync("Username and password do not match any user in this service");
+    }
+
+    [Test]
+    public async Task LockedUser_ShouldShowError()
+    {
+        var loginPage = await SubmitLoginAsync("locked_out_user", "secret_sauce");
+
+        await Expect(loginPage.ErrorMessage)
+            .ToContainTextAsync("Sorry, this user has been locked out.");
+    }
+
+    [Test]
+    public async Task EmptyUsername_ShouldShowError()
+    {
+        var loginPage = await SubmitLoginAsync("", "secret_sauce");
+
+        await Expect(loginPage.ErrorMessage).ToContainTextAsync("Username is required");
+    }
+
+    [Test]
+    public async Task EmptyPassword_ShouldShowError()
+    {
+        var loginPage = await SubmitLoginAsync("standard_user", "");
+
+        await Expect(loginPage.ErrorMessage).ToContainTextAsync("Password is required");
+    }
+
+    [Test]
+    public async Task EmptyCredentials_ShouldShowUsernameRequiredError()
+    {
+        var loginPage = await SubmitLoginAsync("", "");
+
+        await Expect(loginPage.ErrorMessage).ToContainTextAsync("Username is required");
+    }
+
+    private async Task<LoginPage> SubmitLoginAsync(string username, string password)
+    {
+        var loginPage = new LoginPage(Page);
+        await loginPage.OpenAsync();
+        await loginPage.LoginAsAsync(username, password);
+        return loginPage;
+    }
+}
