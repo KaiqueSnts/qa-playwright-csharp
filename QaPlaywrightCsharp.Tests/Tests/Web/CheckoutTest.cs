@@ -8,7 +8,7 @@ namespace QaPlaywrightCsharp.Tests.Tests.Web;
 [TestFixture]
 [Category("Web")]
 [Category("Regression")]
-public class CheckoutTest : PageTest
+public class CheckoutTest : WebTestBase
 {
     [Test]
     [Category("Smoke")]
@@ -94,5 +94,4 @@ public class CheckoutTest : PageTest
         return new CheckoutPage(Page);
     }
 }
-
 

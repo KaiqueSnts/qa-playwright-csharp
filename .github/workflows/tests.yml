@@ -13,6 +13,8 @@ jobs:
     name: Build and test
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PLAYWRIGHT_EVIDENCE_DIR: ${{ github.workspace }}/TestEvidence/Failures
 
     steps:
       - name: Checkout repository
@@ -40,6 +42,15 @@ jobs:
         if: ${{ !cancelled() && (success() || steps.web_tests.outcome == 'failure') }}
         run: dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore --filter "TestCategory=Api" --logger "trx;LogFileName=api.trx" --results-directory TestResults/Api
 
+      - name: Upload failure evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-failure-evidence
+          path: TestEvidence/Failures/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload TRX results
         if: always()
         uses: actions/upload-artifact@v6
@@ -48,5 +59,3 @@ jobs:
           path: TestResults/**/*.trx
           if-no-files-found: warn
           retention-days: 14
-
-

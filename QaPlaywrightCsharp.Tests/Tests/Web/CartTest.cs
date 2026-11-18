@@ -8,7 +8,7 @@ namespace QaPlaywrightCsharp.Tests.Tests.Web;
 [TestFixture]
 [Category("Web")]
 [Category("Regression")]
-public class CartTest : PageTest
+public class CartTest : WebTestBase
 {
     [Test]
     public async Task Cart_ShouldShowProductNameAndQuantity()

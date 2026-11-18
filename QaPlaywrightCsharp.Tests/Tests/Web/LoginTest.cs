@@ -8,7 +8,7 @@ namespace QaPlaywrightCsharp.Tests.Tests.Web;
 [TestFixture]
 [Category("Web")]
 [Category("Regression")]
-public class LoginTest : PageTest
+public class LoginTest : WebTestBase
 {
     [Test]
     [Category("Smoke")]
@@ -71,5 +71,4 @@ public class LoginTest : PageTest
         return loginPage;
     }
 }
-
 

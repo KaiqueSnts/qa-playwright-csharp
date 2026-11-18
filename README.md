@@ -84,3 +84,17 @@ O workflow `.github/workflows/tests.yml` roda em `ubuntu-latest` para `push`, `p
 ## API pública
 
 Os testes de API dependem do Restful-Booker público em `https://restful-booker.herokuapp.com/`. Disponibilidade, latência e dados desse serviço estão fora do controle do projeto; por isso, uma indisponibilidade externa pode fazer os testes de API falharem. Os cenários de criação usam nomes exclusivos e consultam o recurso recém-criado pelo identificador retornado.
+
+## Screenshots e traces de falhas Web
+
+Os testes Web herdam de `WebTestBase`, que inicia o tracing no `BrowserContext` fornecido pelo `PageTest`. Em testes aprovados, o trace é encerrado sem arquivo. Em falhas, o projeto grava um screenshot de página inteira (`screenshot.png`) e um trace (`trace.zip`) em `TestEvidence/Failures/<teste>_<id-único>/`, e os anexa ao resultado NUnit. Erros ao capturar são registrados no resultado; a falha original permanece como falha.
+
+Por padrão, as evidências locais são gravadas sob o diretório de trabalho do NUnit. Defina `PLAYWRIGHT_EVIDENCE_DIR` para escolher outro diretório. O `.gitignore` exclui `TestEvidence/`.
+
+O GitHub Actions publica dois artifacts ao final do job, inclusive em caso de falha: `test-results` contém os TRX separados por Web/API e `playwright-failure-evidence` contém screenshots e traces quando houver falhas. Abra o artifact no painel da execução do workflow. Para visualizar um trace localmente:
+
+```powershell
+pwsh QaPlaywrightCsharp.Tests/bin/Debug/net10.0/playwright.ps1 show-trace TestEvidence/Failures/<pasta-do-teste>/trace.zip
+```
+
+No relatório TRX, localize o caso com estado `Failed` para ver a mensagem e o stack trace da assertion; os caminhos de screenshot/trace anexados podem ser acessados pelos attachments do resultado. O tracing captura ações do browser e snapshots da página, mas não as assertions NUnit em si. São usados somente os dados demonstrativos do SauceDemo e dados fictícios do checkout.

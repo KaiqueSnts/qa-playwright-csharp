@@ -8,7 +8,7 @@ namespace QaPlaywrightCsharp.Tests.Tests.Web;
 [TestFixture]
 [Category("Web")]
 [Category("Regression")]
-public class InventoryTest : PageTest
+public class InventoryTest : WebTestBase
 {
     [Test]
     [Category("Smoke")]
@@ -42,5 +42,4 @@ public class InventoryTest : PageTest
         return new InventoryPage(Page);
     }
 }
-
 
