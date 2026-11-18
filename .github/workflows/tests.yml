@@ -1,0 +1,52 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore QaPlaywrightCsharp.slnx
+
+      - name: Build solution
+        run: dotnet build QaPlaywrightCsharp.slnx --configuration Release --no-restore
+
+      - name: Install Playwright Chromium and Linux dependencies
+        run: pwsh QaPlaywrightCsharp.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Run Web tests
+        id: web_tests
+        run: dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore --filter "TestCategory=Web" --logger "trx;LogFileName=web.trx" --results-directory TestResults/Web
+
+      - name: Run API tests
+        if: ${{ !cancelled() && (success() || steps.web_tests.outcome == 'failure') }}
+        run: dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore --filter "TestCategory=Api" --logger "trx;LogFileName=api.trx" --results-directory TestResults/Api
+
+      - name: Upload TRX results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+

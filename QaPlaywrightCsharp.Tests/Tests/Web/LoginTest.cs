@@ -6,9 +6,12 @@ using QaPlaywrightCsharp.Tests.Pages;
 namespace QaPlaywrightCsharp.Tests.Tests.Web;
 
 [TestFixture]
+[Category("Web")]
+[Category("Regression")]
 public class LoginTest : PageTest
 {
     [Test]
+    [Category("Smoke")]
     public async Task ValidLogin_ShouldOpenInventoryPage()
     {
         var loginPage = new LoginPage(Page);
@@ -68,3 +71,5 @@ public class LoginTest : PageTest
         return loginPage;
     }
 }
+
+

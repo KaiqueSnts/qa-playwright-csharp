@@ -6,6 +6,8 @@ using QaPlaywrightCsharp.Tests.Pages;
 namespace QaPlaywrightCsharp.Tests.Tests.Web;
 
 [TestFixture]
+[Category("Web")]
+[Category("Regression")]
 public class CartTest : PageTest
 {
     [Test]
@@ -93,3 +95,4 @@ public class CartTest : PageTest
         return new InventoryPage(Page);
     }
 }
+

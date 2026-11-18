@@ -6,9 +6,12 @@ using QaPlaywrightCsharp.Tests.Pages;
 namespace QaPlaywrightCsharp.Tests.Tests.Web;
 
 [TestFixture]
+[Category("Web")]
+[Category("Regression")]
 public class InventoryTest : PageTest
 {
     [Test]
+    [Category("Smoke")]
     public async Task Inventory_ShouldDisplayProducts()
     {
         var inventoryPage = await OpenInventoryAsync();
@@ -39,3 +42,5 @@ public class InventoryTest : PageTest
         return new InventoryPage(Page);
     }
 }
+
+

@@ -6,9 +6,12 @@ using QaPlaywrightCsharp.Tests.Pages;
 namespace QaPlaywrightCsharp.Tests.Tests.Web;
 
 [TestFixture]
+[Category("Web")]
+[Category("Regression")]
 public class CheckoutTest : PageTest
 {
     [Test]
+    [Category("Smoke")]
     public async Task Checkout_ShouldCompleteOrder()
     {
         var checkoutPage = await OpenCheckoutAsync();
@@ -91,3 +94,5 @@ public class CheckoutTest : PageTest
         return new CheckoutPage(Page);
     }
 }
+
+

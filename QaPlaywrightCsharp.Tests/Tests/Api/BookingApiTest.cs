@@ -6,6 +6,8 @@ using NUnit.Framework;
 namespace QaPlaywrightCsharp.Tests.Tests.Api;
 
 [TestFixture]
+[Category("Api")]
+[Category("Regression")]
 public sealed class BookingApiTest
 {
     private const string BaseUrl = "https://restful-booker.herokuapp.com/";
@@ -144,4 +146,5 @@ public sealed class BookingApiTest
 
     private static string UniqueName(string prefix) => $"{prefix}{Guid.NewGuid():N}";
 }
+
 
