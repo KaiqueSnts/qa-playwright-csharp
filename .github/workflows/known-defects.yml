@@ -1,0 +1,96 @@
+name: Known Defects
+
+on:
+  workflow_dispatch:
+  # Temporary trigger for validation before the workflow reaches the default branch.
+  push:
+    branches:
+      - release/playwright-csharp-validation
+
+permissions:
+  contents: read
+
+jobs:
+  known-defects:
+    name: Reproduce and classify known defects
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test reporting tools
+        run: |
+          bash tools/run_private_ci.sh python-tests -- python3 -B -m unittest discover -s tools/tests -p 'test_*.py' -v
+          if ! grep -Eq '^Ran 27 tests in [0-9]+(\.[0-9]+)?s$' "$RUNNER_TEMP/qa-private/python-tests.log"; then
+            echo 'Unexpected Python test count.'
+            exit 1
+          fi
+          echo 'Python: 27 tests passed.'
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore dependencies
+        run: bash tools/run_private_ci.sh restore -- dotnet restore QaPlaywrightCsharp.slnx
+
+      - name: Build solution
+        run: bash tools/run_private_ci.sh build -- dotnet build QaPlaywrightCsharp.slnx --configuration Release --no-restore
+
+      - name: Install Playwright Chromium and Linux dependencies
+        run: bash tools/run_private_ci.sh browser-install -- pwsh QaPlaywrightCsharp.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Run KnownDefect and record the original exit code
+        id: nunit
+        env:
+          PLAYWRIGHT_KNOWN_DEFECT_EVIDENCE_DIR: ${{ runner.temp }}/qa-private/known-evidence
+        shell: bash
+        run: |
+          nunit_exit=0
+          bash tools/run_private_ci.sh known-defect -- \
+            dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore \
+            --filter 'TestCategory=KnownDefect' --logger 'trx;LogFileName=known-defects.trx' \
+            --results-directory "$RUNNER_TEMP/qa-private/trx/Known" || nunit_exit=$?
+          if [[ ! -f "$RUNNER_TEMP/qa-private/known-defect.exit" ]] ||
+             [[ "$(cat "$RUNNER_TEMP/qa-private/known-defect.exit")" != "$nunit_exit" ]]; then
+            exit 1
+          fi
+
+      - name: Verify classification and stage public evidence
+        id: classify
+        if: ${{ !cancelled() && (steps.nunit.outcome == 'success' || steps.nunit.outcome == 'failure') }}
+        shell: bash
+        run: |
+          report_exit=0
+          python3 -B tools/report_evidence.py known-defects \
+            --source "$RUNNER_TEMP/qa-private/known-evidence" \
+            --trx "$RUNNER_TEMP/qa-private/trx/Known/known-defects.trx" \
+            --exit-code-file "$RUNNER_TEMP/qa-private/known-defect.exit" \
+            --output "$RUNNER_TEMP/known-defects-public" \
+            --summary "$GITHUB_STEP_SUMMARY" || report_exit=$?
+          if [[ -f "$RUNNER_TEMP/known-defects-public/summary.md" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$report_exit"
+
+      - name: Upload reviewed Known Defect evidence
+        if: ${{ !cancelled() && steps.classify.outputs.ready == 'true' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: known-defects-reviewed
+          path: |
+            ${{ runner.temp }}/known-defects-public/summary.md
+            ${{ runner.temp }}/known-defects-public/BUG-001/result.json
+            ${{ runner.temp }}/known-defects-public/BUG-002/result.json
+            ${{ runner.temp }}/known-defects-public/BUG-003/result.json
+            ${{ runner.temp }}/known-defects-public/trx/Other/other-001.trx
+          if-no-files-found: error
+          retention-days: 14
