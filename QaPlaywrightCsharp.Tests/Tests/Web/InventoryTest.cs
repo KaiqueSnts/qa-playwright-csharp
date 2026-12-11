@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
@@ -17,6 +18,7 @@ public class InventoryTest : WebTestBase
         var inventoryPage = await OpenInventoryAsync();
 
         await Expect(inventoryPage.ProductItems).ToHaveCountAsync(6);
+        await Expect(inventoryPage.ProductNames).ToHaveTextAsync(InventoryTestData.ProductNames);
     }
 
     [Test]
@@ -41,5 +43,27 @@ public class InventoryTest : WebTestBase
         await Expect(Page).ToHaveURLAsync(new Regex(@"/inventory\.html$"));
         return new InventoryPage(Page);
     }
+}
+
+internal static class InventoryTestData
+{
+    public const string BackpackName = "Sauce Labs Backpack";
+    public const string BikeLightName = "Sauce Labs Bike Light";
+    public const decimal BackpackPrice = 29.99m;
+    public const decimal BikeLightPrice = 9.99m;
+    public const decimal TaxRate = 0.08m;
+
+    public static readonly string[] ProductNames =
+    [
+        BackpackName,
+        BikeLightName,
+        "Sauce Labs Bolt T-Shirt",
+        "Sauce Labs Fleece Jacket",
+        "Sauce Labs Onesie",
+        "Test.allTheThings() T-Shirt (Red)"
+    ];
+
+    public static string FormatCurrency(decimal amount) =>
+        amount.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
 }
 

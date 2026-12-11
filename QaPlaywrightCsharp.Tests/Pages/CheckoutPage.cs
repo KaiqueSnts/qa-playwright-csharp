@@ -17,6 +17,9 @@ public sealed class CheckoutPage(IPage page)
     private readonly ILocator _finishButton = page.Locator("[data-test='finish']");
     private readonly ILocator _confirmation = page.Locator("[data-test='complete-header']");
 
+    public ILocator FirstName => _firstName;
+    public ILocator LastName => _lastName;
+    public ILocator PostalCode => _postalCode;
     public ILocator ErrorMessage => _errorMessage;
     public ILocator ProductItems => _productItems;
     public ILocator Subtotal => _subtotal;
@@ -28,6 +31,9 @@ public sealed class CheckoutPage(IPage page)
     {
         Has = page.GetByText(productName, new() { Exact = true })
     });
+
+    public ILocator ProductPrice(string productName) =>
+        Product(productName).Locator("[data-test='inventory-item-price']");
 
     public async Task FillBuyerInformationAsync(string firstName, string lastName, string postalCode)
     {

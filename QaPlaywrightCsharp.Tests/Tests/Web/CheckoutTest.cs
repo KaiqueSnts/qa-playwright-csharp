@@ -57,14 +57,21 @@ public class CheckoutTest : WebTestBase
     public async Task CheckoutSummary_ShouldShowProductAndTotals()
     {
         var checkoutPage = await OpenCheckoutAsync();
+        var expectedSubtotal = InventoryTestData.BackpackPrice;
+        var expectedTax = decimal.Round(
+            expectedSubtotal * InventoryTestData.TaxRate,
+            2,
+            MidpointRounding.AwayFromZero);
+        var expectedTotal = expectedSubtotal + expectedTax;
         await checkoutPage.FillBuyerInformationAsync("Jane", "Doe", "12345");
         await checkoutPage.ContinueAsync();
 
         await Expect(checkoutPage.ProductItems).ToHaveCountAsync(1);
-        await Expect(checkoutPage.Product("Sauce Labs Backpack")).ToContainTextAsync("Sauce Labs Backpack");
-        await Expect(checkoutPage.Subtotal).ToContainTextAsync("$29.99");
-        await Expect(checkoutPage.Tax).ToContainTextAsync("$2.40");
-        await Expect(checkoutPage.Total).ToContainTextAsync("$32.39");
+        await Expect(checkoutPage.ProductPrice(InventoryTestData.BackpackName))
+            .ToHaveTextAsync(InventoryTestData.FormatCurrency(expectedSubtotal));
+        await Expect(checkoutPage.Subtotal).ToHaveTextAsync($"Item total: {InventoryTestData.FormatCurrency(expectedSubtotal)}");
+        await Expect(checkoutPage.Tax).ToHaveTextAsync($"Tax: {InventoryTestData.FormatCurrency(expectedTax)}");
+        await Expect(checkoutPage.Total).ToHaveTextAsync($"Total: {InventoryTestData.FormatCurrency(expectedTotal)}");
     }
 
     [Test]
@@ -84,7 +91,7 @@ public class CheckoutTest : WebTestBase
 
         await Expect(Page).ToHaveURLAsync(new Regex(@"/inventory\.html$"));
         var inventoryPage = new InventoryPage(Page);
-        await inventoryPage.AddProductToCartAsync("Sauce Labs Backpack");
+        await inventoryPage.AddProductToCartAsync(InventoryTestData.BackpackName);
         await inventoryPage.OpenCartAsync();
         await Expect(Page).ToHaveURLAsync(new Regex(@"/cart\.html$"));
 
@@ -94,4 +101,3 @@ public class CheckoutTest : WebTestBase
         return new CheckoutPage(Page);
     }
 }
-
