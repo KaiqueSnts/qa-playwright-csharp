@@ -2,10 +2,6 @@ name: Known Defects
 
 on:
   workflow_dispatch:
-  # Temporary trigger for validation before the workflow reaches the default branch.
-  push:
-    branches:
-      - release/playwright-csharp-validation
 
 permissions:
   contents: read
