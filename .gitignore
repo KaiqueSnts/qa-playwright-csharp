@@ -483,3 +483,4 @@ $RECYCLE.BIN/
 
 # Playwright failure screenshots and traces
 /TestEvidence/
+/HubSafeResults/

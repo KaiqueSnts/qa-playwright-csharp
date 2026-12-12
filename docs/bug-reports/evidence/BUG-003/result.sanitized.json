@@ -1,0 +1,35 @@
+{
+  "bugId": "BUG-003",
+  "sourceRunId": "20261211T021650406Z_34b56975f6e640869cb7689f3ac0ebab",
+  "startedAtUtc": "2026-12-10T23:16:56.8156188-03:00",
+  "durationMs": 2477,
+  "browser": "chromium",
+  "browserVersion": "158.0.8127.18",
+  "outcome": "Reproduced",
+  "expected": {
+    "demoProfile": "standard_user",
+    "matchesExpected": true,
+    "matchesKnownDefect": false,
+    "state": {
+      "badge": "2",
+      "backpackQuantity": "1",
+      "fleeceVisible": true,
+      "fleeceQuantity": "1"
+    },
+    "screenshot": "expected.png",
+    "screenshotSha256": "2348f82dcf73e58431b10cd641046cf17b92197f2b94e5e58bf80a3bbc8c3dd5"
+  },
+  "observed": {
+    "demoProfile": "problem_user",
+    "matchesExpected": false,
+    "matchesKnownDefect": true,
+    "state": {
+      "badge": "1",
+      "backpackQuantity": "1",
+      "fleeceVisible": false,
+      "fleeceQuantity": null
+    },
+    "screenshot": "observed.png",
+    "screenshotSha256": "17e3eba58e3078c11fc84441177fa9f98ee67d6692316e4bbda9ae0e38d9d3be"
+  }
+}

@@ -1,4 +1,4 @@
-name: Tests
+name: Regression
 
 on:
   push:
@@ -10,15 +10,27 @@ permissions:
 
 jobs:
   test:
-    name: Build and test
+    name: Build and run regression
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      PLAYWRIGHT_EVIDENCE_DIR: ${{ github.workspace }}/TestEvidence/Failures
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Test TRX sanitizer
+        run: |
+          bash tools/run_private_ci.sh python-tests -- python3 -B -m unittest discover -s tools/tests -p 'test_*.py' -v
+          if ! grep -Eq '^Ran 27 tests in [0-9]+(\.[0-9]+)?s$' "$RUNNER_TEMP/qa-private/python-tests.log"; then
+            echo 'Unexpected Python test count.'
+            exit 1
+          fi
+          echo 'Python: 27 tests passed.'
 
       - name: Set up .NET 10
         uses: actions/setup-dotnet@v6
@@ -26,36 +38,40 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore dependencies
-        run: dotnet restore QaPlaywrightCsharp.slnx
+        run: bash tools/run_private_ci.sh restore -- dotnet restore QaPlaywrightCsharp.slnx
 
       - name: Build solution
-        run: dotnet build QaPlaywrightCsharp.slnx --configuration Release --no-restore
+        run: bash tools/run_private_ci.sh build -- dotnet build QaPlaywrightCsharp.slnx --configuration Release --no-restore
 
       - name: Install Playwright Chromium and Linux dependencies
-        run: pwsh QaPlaywrightCsharp.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+        run: bash tools/run_private_ci.sh browser-install -- pwsh QaPlaywrightCsharp.Tests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
 
-      - name: Run Web tests
+      - name: Run Web regression
         id: web_tests
-        run: dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore --filter "TestCategory=Web" --logger "trx;LogFileName=web.trx" --results-directory TestResults/Web
+        env:
+          PLAYWRIGHT_EVIDENCE_DIR: ${{ runner.temp }}/qa-private/failures
+        run: bash tools/run_private_ci.sh web -- dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore --filter "TestCategory=Regression&TestCategory=Web" --logger "trx;LogFileName=web.trx" --results-directory "$RUNNER_TEMP/qa-private/trx/Web"
 
-      - name: Run API tests
+      - name: Run API regression
         if: ${{ !cancelled() && (success() || steps.web_tests.outcome == 'failure') }}
-        run: dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore --filter "TestCategory=Api" --logger "trx;LogFileName=api.trx" --results-directory TestResults/Api
+        run: bash tools/run_private_ci.sh api -- dotnet test QaPlaywrightCsharp.slnx --configuration Release --no-build --no-restore --filter "TestCategory=Regression&TestCategory=Api" --logger "trx;LogFileName=api.trx" --results-directory "$RUNNER_TEMP/qa-private/trx/Api"
 
-      - name: Upload failure evidence
-        if: always()
+      - name: Validate and sanitize the two canonical TRX files
+        id: sanitize_trx
+        if: ${{ !cancelled() && (steps.web_tests.outcome == 'success' || steps.web_tests.outcome == 'failure') }}
+        run: |
+          python3 -B tools/report_evidence.py regression \
+            "$RUNNER_TEMP/qa-private/trx/Web/web.trx" \
+            "$RUNNER_TEMP/qa-private/trx/Api/api.trx" \
+            "$RUNNER_TEMP/regression-public"
+
+      - name: Upload validated regression TRX files
+        if: ${{ !cancelled() && steps.sanitize_trx.outcome == 'success' }}
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-failure-evidence
-          path: TestEvidence/Failures/
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload TRX results
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: test-results
-          path: TestResults/**/*.trx
-          if-no-files-found: warn
+          name: hub-safe-test-results
+          path: |
+            ${{ runner.temp }}/regression-public/Web/web-001.trx
+            ${{ runner.temp }}/regression-public/Api/api-001.trx
+          if-no-files-found: error
           retention-days: 14

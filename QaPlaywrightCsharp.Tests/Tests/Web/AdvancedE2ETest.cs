@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
@@ -9,6 +8,7 @@ namespace QaPlaywrightCsharp.Tests.Tests.Web;
 [TestFixture]
 [Category("Web")]
 [Category("Regression")]
+[Category("E2E")]
 public sealed class AdvancedE2ETest : WebTestBase
 {
     [Test]
@@ -16,67 +16,43 @@ public sealed class AdvancedE2ETest : WebTestBase
     {
         var inventoryPage = await OpenInventoryAsync();
 
+        string[] ascending = ["$7.99", "$9.99", "$15.99", "$15.99", "$29.99", "$49.99"];
         await inventoryPage.SortProductsAsync("lohi");
-        await Expect(inventoryPage.ProductNames).ToHaveTextAsync(new[]
-        {
-            "Sauce Labs Onesie",
-            "Sauce Labs Bike Light",
-            "Sauce Labs Bolt T-Shirt",
-            "Test.allTheThings() T-Shirt (Red)",
-            "Sauce Labs Backpack",
-            "Sauce Labs Fleece Jacket"
-        });
+        await Expect(inventoryPage.ProductPrices).ToHaveTextAsync(ascending);
 
         await inventoryPage.SortProductsAsync("hilo");
-        await Expect(inventoryPage.ProductNames).ToHaveTextAsync(new[]
-        {
-            "Sauce Labs Fleece Jacket",
-            "Sauce Labs Backpack",
-            "Sauce Labs Bolt T-Shirt",
-            "Test.allTheThings() T-Shirt (Red)",
-            "Sauce Labs Bike Light",
-            "Sauce Labs Onesie"
-        });
+        await Expect(inventoryPage.ProductPrices).ToHaveTextAsync(ascending.Reverse().ToArray());
     }
 
     [Test]
     public async Task NameSorting_ShouldWorkInBothDirections()
     {
         var inventoryPage = await OpenInventoryAsync();
+        var expectedAscending = InventoryTestData.ProductNames
+            .OrderBy(productName => productName, StringComparer.Ordinal)
+            .ToArray();
 
         await inventoryPage.SortProductsAsync("az");
-        await Expect(inventoryPage.ProductNames).ToHaveTextAsync(new[]
-        {
-            "Sauce Labs Backpack",
-            "Sauce Labs Bike Light",
-            "Sauce Labs Bolt T-Shirt",
-            "Sauce Labs Fleece Jacket",
-            "Sauce Labs Onesie",
-            "Test.allTheThings() T-Shirt (Red)"
-        });
+        await Expect(inventoryPage.ProductNames).ToHaveTextAsync(expectedAscending);
 
         await inventoryPage.SortProductsAsync("za");
-        await Expect(inventoryPage.ProductNames).ToHaveTextAsync(new[]
-        {
-            "Test.allTheThings() T-Shirt (Red)",
-            "Sauce Labs Onesie",
-            "Sauce Labs Fleece Jacket",
-            "Sauce Labs Bolt T-Shirt",
-            "Sauce Labs Bike Light",
-            "Sauce Labs Backpack"
-        });
+        await Expect(inventoryPage.ProductNames).ToHaveTextAsync(expectedAscending.Reverse().ToArray());
     }
 
     [Test]
     [Category("Smoke")]
     public async Task MultipleProductPurchase_ShouldCompleteWithCorrectTotals()
     {
-        const string backpack = "Sauce Labs Backpack";
-        const string bikeLight = "Sauce Labs Bike Light";
+        const string backpack = InventoryTestData.BackpackName;
+        const string bikeLight = InventoryTestData.BikeLightName;
         var inventoryPage = await OpenInventoryAsync();
-        var subtotal = await inventoryPage.GetProductPriceAsync(backpack)
-            + await inventoryPage.GetProductPriceAsync(bikeLight);
-        var tax = decimal.Round(subtotal * 0.08m, 2, MidpointRounding.AwayFromZero);
+        var expectedBackpackPrice = InventoryTestData.BackpackPrice;
+        var expectedBikeLightPrice = InventoryTestData.BikeLightPrice;
+        Assert.That(await inventoryPage.GetProductPriceAsync(backpack), Is.EqualTo(expectedBackpackPrice));
+        Assert.That(await inventoryPage.GetProductPriceAsync(bikeLight), Is.EqualTo(expectedBikeLightPrice));
+
+        var subtotal = expectedBackpackPrice + expectedBikeLightPrice;
+        var tax = decimal.Round(subtotal * InventoryTestData.TaxRate, 2, MidpointRounding.AwayFromZero);
         var total = subtotal + tax;
 
         await inventoryPage.AddProductToCartAsync(backpack);
@@ -94,9 +70,9 @@ public sealed class AdvancedE2ETest : WebTestBase
         await checkoutPage.FillBuyerInformationAsync("Taylor", "Tester", "12345");
         await checkoutPage.ContinueAsync();
         await Expect(checkoutPage.ProductItems).ToHaveCountAsync(2);
-        await Expect(checkoutPage.Subtotal).ToContainTextAsync(FormatCurrency(subtotal));
-        await Expect(checkoutPage.Tax).ToContainTextAsync(FormatCurrency(tax));
-        await Expect(checkoutPage.Total).ToContainTextAsync(FormatCurrency(total));
+        await Expect(checkoutPage.Subtotal).ToHaveTextAsync($"Item total: {InventoryTestData.FormatCurrency(subtotal)}");
+        await Expect(checkoutPage.Tax).ToHaveTextAsync($"Tax: {InventoryTestData.FormatCurrency(tax)}");
+        await Expect(checkoutPage.Total).ToHaveTextAsync($"Total: {InventoryTestData.FormatCurrency(total)}");
 
         await checkoutPage.FinishAsync();
         await Expect(checkoutPage.Confirmation).ToHaveTextAsync("Thank you for your order!");
@@ -145,7 +121,7 @@ public sealed class AdvancedE2ETest : WebTestBase
         inventoryPage = new InventoryPage(Page);
         await inventoryPage.OpenProductDetailsAsync(productName);
         await Expect(Page).ToHaveURLAsync(new Regex(@"/inventory-item\.html\?id=\d+$"));
-        await Expect(inventoryPage.ProductDetailName(productName)).ToHaveTextAsync(productName);
+        await Expect(inventoryPage.ProductDetailName).ToHaveTextAsync(productName);
         await inventoryPage.BackToInventoryAsync();
         await Expect(Page).ToHaveURLAsync(new Regex(@"/inventory\.html$"));
         await Expect(inventoryPage.CartBadge).ToHaveTextAsync("1");
@@ -164,7 +140,4 @@ public sealed class AdvancedE2ETest : WebTestBase
         await Expect(Page).ToHaveURLAsync(new Regex(@"/inventory\.html$"));
         return new InventoryPage(Page);
     }
-
-    private static string FormatCurrency(decimal amount) =>
-        amount.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
 }

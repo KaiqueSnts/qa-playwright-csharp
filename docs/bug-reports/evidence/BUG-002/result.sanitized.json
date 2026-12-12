@@ -1,0 +1,31 @@
+{
+  "bugId": "BUG-002",
+  "sourceRunId": "20261211T021650406Z_34b56975f6e640869cb7689f3ac0ebab",
+  "startedAtUtc": "2026-12-10T23:16:54.0769957-03:00",
+  "durationMs": 2577,
+  "browser": "chromium",
+  "browserVersion": "158.0.8127.18",
+  "outcome": "Reproduced",
+  "expected": {
+    "demoProfile": "standard_user",
+    "matchesExpected": true,
+    "matchesKnownDefect": false,
+    "state": {
+      "name": "Sauce Labs Backpack",
+      "price": "$29.99"
+    },
+    "screenshot": "expected.png",
+    "screenshotSha256": "6345675b12ecddb6c820c296bd6f69b3d2941e21a9a629811543e954ad985411"
+  },
+  "observed": {
+    "demoProfile": "problem_user",
+    "matchesExpected": false,
+    "matchesKnownDefect": true,
+    "state": {
+      "name": "Sauce Labs Fleece Jacket",
+      "price": "$49.99"
+    },
+    "screenshot": "observed.png",
+    "screenshotSha256": "435d62b62fd1d507c08348afd9346eca315b547f775134444a3eec600d0fc9ce"
+  }
+}

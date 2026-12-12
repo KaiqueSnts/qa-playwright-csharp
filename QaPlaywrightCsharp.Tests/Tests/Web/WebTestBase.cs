@@ -49,23 +49,15 @@ public abstract class WebTestBase : PageTest
                 safeTestName = safeTestName[..100];
             }
 
-            var evidenceRoot = Environment.GetEnvironmentVariable("PLAYWRIGHT_EVIDENCE_DIR");
-            if (string.IsNullOrWhiteSpace(evidenceRoot))
-            {
-                evidenceRoot = Path.Combine(
-                    TestContext.CurrentContext.WorkDirectory,
-                    "TestEvidence",
-                    "Failures");
-            }
-
+            var evidenceRoot = EvidenceDirectory.Resolve("PLAYWRIGHT_EVIDENCE_DIR", "Failures");
             evidenceDirectory = Path.Combine(
-                Path.GetFullPath(evidenceRoot),
+                evidenceRoot,
                 $"{safeTestName}_{Guid.NewGuid():N}");
             Directory.CreateDirectory(evidenceDirectory);
         }
         catch (Exception exception)
         {
-            TestContext.Error.WriteLine($"Could not create failure evidence directory: {exception}");
+            TestContext.Error.WriteLine($"Could not create failure evidence directory: {exception.GetType().Name}");
         }
 
         if (evidenceDirectory is not null)
@@ -73,16 +65,12 @@ public abstract class WebTestBase : PageTest
             var screenshotPath = Path.Combine(evidenceDirectory, "screenshot.png");
             try
             {
-                await Page.ScreenshotAsync(new PageScreenshotOptions
-                {
-                    Path = screenshotPath,
-                    FullPage = true
-                });
+                await EvidenceScreenshot.CaptureAsync(Page, screenshotPath);
                 TestContext.AddTestAttachment(screenshotPath, "Playwright screenshot for failed test");
             }
             catch (Exception exception)
             {
-                TestContext.Error.WriteLine($"Could not capture failure screenshot: {exception}");
+                TestContext.Error.WriteLine($"Could not capture failure screenshot: {exception.GetType().Name}");
             }
         }
 
@@ -100,7 +88,7 @@ public abstract class WebTestBase : PageTest
         }
         catch (Exception exception)
         {
-            TestContext.Error.WriteLine($"Could not save failure trace: {exception}");
+            TestContext.Error.WriteLine($"Could not save failure trace: {exception.GetType().Name}");
         }
     }
 }

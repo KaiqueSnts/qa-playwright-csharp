@@ -12,15 +12,16 @@ public sealed class InventoryPage(IPage page)
     private readonly ILocator _cartLink = page.Locator("[data-test='shopping-cart-link']");
     private readonly ILocator _cartBadge = page.Locator("[data-test='shopping-cart-badge']");
     private readonly ILocator _backToProductsButton = page.Locator("[data-test='back-to-products']");
+    private readonly ILocator _productDetails = page.Locator(".inventory_details_container[data-test='inventory-item']");
 
     public ILocator ProductItems => _productItems;
     public ILocator ProductNames => _productNames;
     public ILocator ProductPrices => _productPrices;
-    public ILocator ProductDetailName(string productName) => _productNames.Filter(new LocatorFilterOptions
-    {
-        HasTextString = productName
-    });
+    public ILocator ProductDetailName => _productDetails.Locator("[data-test='inventory-item-name']");
+    public ILocator ProductDetailPrice => _productDetails.Locator("[data-test='inventory-item-price']");
     public ILocator CartBadge => _cartBadge;
+
+    public ILocator Product(string productName) => FindProduct(productName);
 
     public Task SortProductsAsync(string sortOption) => _sortControl.SelectOptionAsync(sortOption);
 
